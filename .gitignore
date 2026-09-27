@@ -60,3 +60,18 @@ prompt-test.txt
 .claude/
 .cursor/
 .aider*
+
+# ── 开发文档与计划（内部文档/开发状态不入库）──
+/plans/
+/notes/
+TODO.md
+NOTES.md
+*.plan.md
+*.draft.md
+*.wip.md
+
+# ── 本地验证临时文件（渲染检查页、一次性校验脚本）──
+index-shot*.html
+index-orig-test*.html
+check_*.py
+*-check.html
