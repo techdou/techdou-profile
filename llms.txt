@@ -1,0 +1,15 @@
+# 豆秀禄（Dou Xiulu / Techdou）
+
+> 豆秀禄从事 AI Agent 工程和 AI 自动化应用开发，也参与 Python 和 AI Agent 开发教学。profile.techdou.com 是本人简历，techdou.com 是项目作品集。
+
+## 简历与作品集
+
+- [豆秀禄 · 个人简历](https://profile.techdou.com/): 本人简介、技术方向和教学经历。
+- [线上作品](https://techdou.com/#projects): TechDaily 科技快报、EduManager 教学讲义管理平台等服务。
+- [开源项目](https://techdou.com/#open-source): 按 Agent Skills、教学与可视化、工具三类浏览项目。
+
+## 代表项目
+
+- [dou-tone](https://github.com/techdou/dou-tone): 按用途和改写幅度组织的中文写作与润色 Skill。
+- [ppt-studio](https://github.com/techdou/ppt-studio): 可离线运行的 PowerPoint 幻灯片生成工具。
+- [wave-dynamics-lab](https://github.com/techdou/wave-dynamics-lab): 面向海洋科学教学的 3D 海浪动力学虚拟实验。

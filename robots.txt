@@ -1,0 +1,11 @@
+# Allow search and retrieval crawlers to access the public portfolio.
+User-agent: *
+Disallow:
+
+# Opt out of crawling by these training bots without blocking their search bots.
+User-agent: GPTBot
+User-agent: ClaudeBot
+Disallow: /
+
+Sitemap: https://techdou.com/sitemap.xml
+Sitemap: https://profile.techdou.com/sitemap-profile.xml
