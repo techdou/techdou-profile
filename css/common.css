@@ -1,6 +1,7 @@
 /* ============================================================
    common.css — Techdou Profile 共享样式
-   design tokens / reset / 字体加载，由 index.html 与 resume.html 共用
+   design tokens / reset；字体声明见 css/fonts.css（自托管）
+   由 index.html 与 resume.html 共用
    ============================================================ */
 
 /* === DESIGN TOKENS (Vintage Editorial) === */
