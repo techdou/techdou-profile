@@ -25,6 +25,8 @@ desktop.ini
 
 # ── 依赖与构建产物 ──
 node_modules/
+__pycache__/
+*.pyc
 *.log
 .cache/
 
@@ -55,11 +57,24 @@ prompt-test.txt
 # ── 本地副本 / 临时备份 ──
 /pet - 副本/
 *- 副本/
+*.bak
+
+# ── Office 编辑锁文件（打开 docx 等时生成）──
+~$*
+
+# ── 个人文档源文件（docx 简历源稿，不入库、不同步公网）──
+/assets/*.docx
 
 # ── AI 工具会话产物（不入库）──
 .claude/
 .cursor/
 .aider*
+.video_agent/
+.codex/
+.gemini/
+.windsurf/
+.trae/
+.copilot/
 
 # ── 开发文档与计划（内部文档/开发状态不入库）──
 /plans/
