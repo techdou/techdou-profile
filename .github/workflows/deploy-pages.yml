@@ -11,7 +11,13 @@ on:
       - 'css/**'
       - 'assets/**'
       - 'pet/**'
+      - 'js/**'
+      - 'vendor/**'
       - 'README.md'
+      - 'robots.txt'
+      - 'llms.txt'
+      - 'sitemap.xml'
+      - 'sitemap-profile.xml'
       - '.github/workflows/deploy-pages.yml'
 
   # 允许手动从 Actions 页面触发（首次配置或重试时用）
@@ -33,6 +39,10 @@ jobs:
         with:
           path: source
           fetch-depth: 1  # 浅克隆，只拿最新 commit，部署不需要历史
+
+      - name: Check asset references
+        run: python3 .github/scripts/check-assets.py
+        working-directory: source
 
       - name: Configure SSH for target repo
         run: |
