@@ -74,9 +74,15 @@ python -m http.server 8000
 - 首页、简历、静态资源、根目录的 `robots.txt` / `llms.txt` / `sitemap.xml` / `sitemap-profile.xml`、README 或 workflow 有变动时触发同步；改 `.gitignore` 不会触发。
 - 部署前 workflow 会跑 `python3 .github/scripts/check-assets.py`：扫描页面与脚本引用的本地资源路径并逐一核对存在性，缺文件直接失败，防止"删了素材但代码还在引用"上线。
 
+正式域名的 CDN 还需检查文本响应和页面缓存。
+
+- CDN 返回文本资源时，`Content-Type` 可能缺少 `charset`。HTML 可以通过页内的 `<meta charset="UTF-8">` 声明编码，浏览器直接打开 `llms.txt` 这类纯文本时则可能显示乱码。应在 CDN 层为纯文本设置 `Content-Type: text/plain; charset=utf-8`，文件保持 UTF-8 无 BOM。添加 BOM 可能使部分抓取器无法识别首行标题。
+- 部署后，用同一页面的原始 URL 和带新查询参数的 URL 对比本次改动。若原始 URL 仍显示旧内容，而带参数的 URL 已显示新版，应刷新对应页面的 CDN 缓存，再复查原始 URL。
+- 上线验收时，分别检查 `https://techdou.com/llms.txt` 和 `https://profile.techdou.com/llms.txt` 的响应头，确认两者的 `Content-Type` 都包含 `charset=utf-8`。
+
 ## 搜索与 Agent 检索
 
-`index.html` 的作品集和 `resume.html` 的个人简历使用同一个 `Person` 标识（`https://profile.techdou.com/#person`）。两个页面各有正式地址，作品集不替代简历。`sitemap.xml` 只列 techdou.com 的页面，`sitemap-profile.xml` 只列 profile.techdou.com——Sitemap 协议要求 sitemap 文件只能含本 host 的 URL；`robots.txt` 同时声明两个 Sitemap，两个域名下都能被爬虫发现。`llms.txt` 提供简历和代表项目的链接，不收录联系方式或简历附件。
+`index.html` 的作品集和 `resume.html` 的个人简历使用同一个 `Person` 标识（`https://profile.techdou.com/#person`）。两个页面各有正式地址，作品集不替代简历。`sitemap.xml` 只列 techdou.com 的页面，`sitemap-profile.xml` 只列 profile.techdou.com——Sitemap 协议要求 sitemap 文件只能含本 host 的 URL；`robots.txt` 同时声明两个 Sitemap，两个域名下都能被爬虫发现。`llms.txt` 收录个人简历、线上服务和三组共 10 个精选开源项目，并提供全部线上作品和 GitHub 仓库的入口。
 
 当前 workflow 的目标是 GitHub Pages 仓库。正式域名上线后需分别验收：`techdou.com/` 提供作品集及其 `sitemap.xml`、`llms.txt`，`profile.techdou.com/` 提供新版简历及自己的 sitemap。两个域名都要检查 Cloudflare 最终返回的 `robots.txt` 是否允许目标搜索与检索爬虫。
 
