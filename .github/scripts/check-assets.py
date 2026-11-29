@@ -6,6 +6,7 @@
 """
 import os
 import re
+import subprocess
 import sys
 
 # 校验范围：所有引用本地资源的源文件（按文件所在目录解析相对路径）
@@ -34,6 +35,12 @@ REF_RE = re.compile(
 # 补充：JSON-LD / importmap 里不带引号前缀上下文的路径（importmap "three": "./vendor/..."）已覆盖，
 # 但 HTML 注释等位置不会被误抓：路径必须以白名单目录开头。
 WHITELIST_PREFIXES = ('assets/', 'pet/', 'vendor/', 'js/', 'css/')
+
+# 只存在于正式域名源站、有意不进仓库的文件：仓库和 GitHub Pages 上没有它们属于预期，
+# 引用校验跳过；但它们一旦被 git 跟踪就算失败（会随仓库进 GitHub、被同步到 Pages）。
+SERVER_ONLY = {
+    'assets/douxiulu_resume.pdf',  # 简历 PDF，仅 profile.techdou.com 提供
+}
 
 # ES 模块之间的相对 import（vendor/ 与 js/ 下的 .js 按文件自身目录解析）：
 #   import { X } from '../utils/BufferGeometryUtils.js'   import('./x.js')
@@ -70,6 +77,7 @@ def extract_refs(path):
 def main():
     missing = []
     checked = 0
+    skipped = 0
     for scan in SCAN_FILES:
         if not os.path.exists(scan):
             print(f'ERROR: scan target missing: {scan}')
@@ -82,6 +90,9 @@ def main():
         if scan == 'pet/pet.js':
             base = 'pet'  # pet.js 的资源 URL 相对 pet.html（在 pet/ 内）解析
         for ref in sorted(extract_refs(scan)):
+            if ref in SERVER_ONLY:
+                skipped += 1
+                continue
             target = os.path.normpath(os.path.join(base, ref))
             checked += 1
             # 以 / 结尾的是目录引用（importmap 前缀映射、DRACOLoader decoder 目录），要求目录存在
@@ -101,7 +112,15 @@ def main():
                 missing.append(f'{mod} -> {spec}')
                 print(f'MISSING: {mod} -> {spec} (resolved: {target})')
 
-    print(f'checked {checked} references across {len(SCAN_FILES)} files + {len(modules)} modules')
+    # 仅服务器提供的文件不得被 git 跟踪
+    for ref in sorted(SERVER_ONLY):
+        tracked = subprocess.run(['git', 'ls-files', '--error-unmatch', '--', ref], capture_output=True)
+        if tracked.returncode == 0:
+            missing.append(f'{ref} tracked by git (must stay server-only)')
+            print(f'TRACKED: {ref} must not be committed; it is only served by the origin server')
+
+    print(f'checked {checked} references across {len(SCAN_FILES)} files + {len(modules)} modules'
+          + (f' ({skipped} server-only reference(s) skipped)' if skipped else ''))
     if missing:
         print(f'FAILED: {len(missing)} missing file(s)')
         return 1
