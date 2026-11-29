@@ -1,15 +1,35 @@
 # 豆秀禄（Dou Xiulu / Techdou）
 
-> 豆秀禄从事 AI Agent 工程和 AI 自动化应用开发，也参与 Python 和 AI Agent 开发教学。profile.techdou.com 是本人简历，techdou.com 是项目作品集。
+> 豆秀禄（Dou Xiulu / Techdou）从事 AI Agent 工程与 AI 自动化应用开发，曾主讲 Python 程序设计与 AI Agent 开发实训。这里收录个人简历、线上作品与开源项目。
 
-## 简历与作品集
+## 简历
 
-- [豆秀禄 · 个人简历](https://profile.techdou.com/): 本人简介、技术方向和教学经历。
-- [线上作品](https://techdou.com/#projects): TechDaily 科技快报、EduManager 教学讲义管理平台等服务。
-- [开源项目](https://techdou.com/#open-source): 按 Agent Skills、教学与可视化、工具三类浏览项目。
+- [豆秀禄 · 个人简历](https://profile.techdou.com/): 介绍技术方向、学术背景与教学经历。
 
-## 代表项目
+## 线上作品
 
-- [dou-tone](https://github.com/techdou/dou-tone): 按用途和改写幅度组织的中文写作与润色 Skill。
-- [ppt-studio](https://github.com/techdou/ppt-studio): 可离线运行的 PowerPoint 幻灯片生成工具。
-- [wave-dynamics-lab](https://github.com/techdou/wave-dynamics-lab): 面向海洋科学教学的 3D 海浪动力学虚拟实验。
+- [TechDaily 每日科技快报](https://news.techdou.com): 从 RSS 订阅源抓取科技资讯，自动生成摘要并合成语音播报。
+- [Profile 个人简历](https://profile.techdou.com/): 从课程实验到系统架构，介绍豆秀禄的教育经历与选择。
+- [EduManager 教学讲义管理平台](https://edu.techdou.com): 为高校教师托管和更新教学讲义。
+- [Tokens API 用量看板](https://tokens.techdou.com): 汇总 DeepSeek、智谱、Kimi 和 MiniMax 的额度，定时刷新并提供阈值告警和趋势图。
+- [全部线上作品](https://techdou.com/#projects): 浏览作品集中的线上服务及项目介绍。
+
+## 开源项目 · Agent Skills
+
+- [dou-tone](https://github.com/techdou/dou-tone): 按用途选择文体、按改写幅度润色中文报告、论文和教学材料。
+- [image2-api](https://github.com/techdou/image2-api): 通过兼容 OpenAI 的 Images API 或 GPT Image 中转服务生成和编辑图像。
+- [ppt-studio](https://github.com/techdou/ppt-studio): 使用本地 python-pptx 引擎离线生成幻灯片和海报。
+- [research-paper-hub](https://github.com/techdou/research-paper-hub): 整合 CCFA 与 Nature 两组 Skills，用于论文检索、精读、写作与审稿。
+
+## 开源项目 · 教学与可视化
+
+- [wave-dynamics-lab](https://github.com/techdou/wave-dynamics-lab): 为高校海洋科学课程提供可离线运行的海浪动力学三维仿真实验。
+- [dl-handbook](https://github.com/techdou/dl-handbook): 通过交互式可视化和动图讲解深度学习入门概念。
+- [wwtp-teaching-system](https://github.com/techdou/wwtp-teaching-system): 在浏览器中以交互式三维场景演示城市污水处理厂的工艺流程。
+- [ruankao-software-designer](https://github.com/techdou/ruankao-software-designer): 面向软考中级软件设计师考试，提供讲义、分章练习、真题套卷与错题间隔复习。
+
+## 开源项目 · 工具
+
+- [prompt-pocket](https://github.com/techdou/prompt-pocket): 用全局快捷键调用提示词，以 Markdown 格式在本地存储，支持云盘同步。
+- [VoiceHub](https://github.com/techdou/VoiceHub): 将小米蓝牙遥控器用作 Windows 无线麦克风和语音遥控器。
+- [GitHub 全部仓库](https://github.com/techdou?tab=repositories): 浏览 Techdou 的其他开源项目与实验。
