@@ -65,6 +65,9 @@ prompt-test.txt
 # ── 个人文档源文件（docx 简历源稿，不入库、不同步公网）──
 /assets/*.docx
 
+# ── 简历 PDF：只放在正式域名源站的服务器上，不进仓库、不上 GitHub Pages ──
+/assets/*.pdf
+
 # ── AI 工具会话产物（不入库）──
 .claude/
 .cursor/

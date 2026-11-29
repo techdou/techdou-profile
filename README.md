@@ -8,7 +8,7 @@ Techdou 的个人站点（纯静态多页）。首页为项目展示页——上
 
 - **首页 `index.html`**：项目展示、时间线，配水墨风装饰素材（`assets/motifs/`）。首屏是「小豆滚动镜头剧场」——基于 Three.js 的 3D 角色场景，随滚动沿 CatmullRom 曲线轨道切换机位（three@0.160 已 vendor 到本地 `vendor/three/`，不再依赖 CDN；模型与环境贴图本地）。
 - **开源项目区**：按 Agent Skills / Teaching & Visual / Tools 三组分类，10 张精选卡片走两栏网格，每张卡片悬停时随鼠标位置显影一幅专属水墨意象图（`assets/motifs/oss-*.webp`）；组内其余项目以内联小字流收录，底部汇入 GitHub 全部仓库入口。
-- **简历页 `resume.html`**：在线简历。
+- **简历页 `resume.html`**：在线简历，页内可打开简历 PDF。PDF 文件不进仓库，只放在正式域名源站的服务器上（见「部署」），所以 GitHub Pages 上没有它。
 - **桌面宠物**：首页 iframe 内嵌的宠物系统，当前登场角色为 **小豆**（站在书卷上）。支持自由游荡、哲理语录气泡、鼠标靠近逃跑、拖拽抛掷。宠物模块独立，详见 [`pet/`](./pet) 目录。
 
 > 宠物系统是多皮肤框架，皮肤在 `pet/pet.js` 的 `PET_CONFIG.skins` 中定义，用 `enabled` 开关控制是否登场。`科技豆`、`豆懂AI` 两个皮肤当前设为 `enabled: false` 暂时下线，定义保留，删掉该字段即可恢复。
@@ -79,6 +79,11 @@ python -m http.server 8000
 - CDN 返回文本资源时，`Content-Type` 可能缺少 `charset`。HTML 可以通过页内的 `<meta charset="UTF-8">` 声明编码，浏览器直接打开 `llms.txt` 这类纯文本时则可能显示乱码。应在 CDN 层为纯文本设置 `Content-Type: text/plain; charset=utf-8`，文件保持 UTF-8 无 BOM。添加 BOM 可能使部分抓取器无法识别首行标题。
 - 部署后，用同一页面的原始 URL 和带新查询参数的 URL 对比本次改动。若原始 URL 仍显示旧内容，而带参数的 URL 已显示新版，应刷新对应页面的 CDN 缓存，再复查原始 URL。
 - 上线验收时，分别检查 `https://techdou.com/llms.txt` 和 `https://profile.techdou.com/llms.txt` 的响应头，确认两者的 `Content-Type` 都包含 `charset=utf-8`。
+
+简历 PDF（`assets/douxiulu_resume.pdf`）不进仓库，只存在于正式域名源站：
+
+- `.gitignore` 排除 `assets/*.pdf`。部署前校验对它的引用做豁免；但如果它被 git 跟踪，校验会直接失败，避免随仓库进 GitHub、被同步到 Pages。
+- 更新方法：把新 PDF 上传覆盖源站上的同名文件，再改 `resume.html` 里链接的 `?v=` 版本号并提交。nginx 与 CDN 对 PDF 发一年期不可变缓存，不改版本号访客会一直看到旧文件。
 
 ## 搜索与 Agent 检索
 
