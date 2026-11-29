@@ -76,6 +76,9 @@ prompt-test.txt
 .trae/
 .copilot/
 
+# ── 云平台 CLI 在工作目录写下的账号缓存（不入库、不同步公网）──
+.cloudflare/
+
 # ── 开发文档与计划（内部文档/开发状态不入库）──
 /plans/
 /notes/
