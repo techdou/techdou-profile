@@ -284,25 +284,144 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
         blobShadow.scale.setScalar(Math.max(1, foot * 1.6));
     }
 
+    /* --- 兜底小豆：模型和抠图都加载失败时，用基础几何体现场拼一只 Q 版小豆 ---
+       配色沿用角色设定（开衫抹茶橄榄、衬衫暖白、裤子小麦米、头发墨褐），保留「比 V + 叉腰」的招牌姿势；
+       自带三个小动作：眨眼、比 V 的小手轻挥、呆毛晃动 */
+    let fallbackTick = null; // 兜底小豆的逐帧小动作，由动画循环调用
+
     function createFallbackBean() {
-        // GLB 缺失时的备用小豆：奶油色豆子 + 眼睛 + 陶土腮红
+        const C = {
+            skin: 0xfbd7b8, hair: 0x211a16, eye: 0x2a1c17, blush: 0xf2a892,
+            cardigan: 0x99906f, shirt: 0xf8f3ee, pearl: 0xd8d0c3, wheat: 0xdfc3a7, cuff: 0xead8bf, pocket: 0x857c5c,
+            shoe: 0xa98d70, sole: 0xf4ede3, mouth: 0xa2554a, tongue: 0xef8f8a, button: 0x4a3a2c,
+        };
+        const mats = {};
+        // 按颜色缓存哑光材质（与正式模型一致：去金属、压低环境反射）；both = 双面，薄片类部件用
+        const mat = (color, both) => {
+            const key = color + (both ? 'b' : '');
+            return mats[key] || (mats[key] = new THREE.MeshStandardMaterial({
+                color, roughness: 0.85, metalness: 0, envMapIntensity: 0.35,
+                side: both ? THREE.DoubleSide : THREE.FrontSide
+            }));
+        };
+        const spark = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); // 眼睛高光不吃光照
+        const unitSphere = new THREE.SphereGeometry(1, 40, 28);
+        const UP = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
         const g = new THREE.Group();
-        const body = new THREE.Mesh(
-            new THREE.SphereGeometry(0.7, 48, 32),
-            new THREE.MeshStandardMaterial({ color: 0xf3e4cf, roughness: 0.55 })
-        );
-        body.scale.set(1, 1.2, 0.92);
-        body.position.y = 0.85;
-        body.castShadow = true;
-        const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.4 });
-        const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), eyeMat);
-        e1.position.set(-0.22, 0.98, 0.58);
-        const e2 = e1.clone(); e2.position.x = 0.22;
-        const blushMat = new THREE.MeshStandardMaterial({ color: 0xc0785a, roughness: 0.8 });
-        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), blushMat);
-        b1.scale.set(1, 0.6, 0.4); b1.position.set(-0.36, 0.86, 0.55);
-        const b2 = b1.clone(); b2.position.x = 0.36;
-        g.add(body, e1, e2, b1, b2);
+
+        // 放一个压扁/拉长的球：p 位置，s 三个轴的半径
+        const blob = (color, p, s, parent = g, material = mat(color)) => {
+            const m = new THREE.Mesh(unitSphere, material);
+            m.position.set(...p); m.scale.set(...s);
+            m.castShadow = true;
+            parent.add(m);
+            return m;
+        };
+        // 在 a、b 两点之间拉一根胶囊（四肢、手指）
+        const limb = (color, a, b, r, parent = g) => {
+            const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+            const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, A.distanceTo(B), 6, 14), mat(color));
+            m.position.copy(A).add(B).multiplyScalar(0.5);
+            m.quaternion.setFromUnitVectors(UP, dir.copy(B).sub(A).normalize());
+            m.castShadow = true;
+            parent.add(m);
+            return m;
+        };
+
+        /* 头：脸 + 后仰的半球发帽（前缘高、后缘低）+ 后脑勺 + 几团蓬松的刘海 */
+        blob(C.skin, [0, 1.52, 0], [0.5, 0.47, 0.47]);
+        [-1, 1].forEach(s => blob(C.skin, [0.49 * s, 1.5, 0.02], [0.05, 0.08, 0.04])); // 耳朵
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, 1.75), mat(C.hair, true));
+        cap.scale.set(0.53, 0.5, 0.525); cap.position.set(0, 1.545, -0.01); cap.rotation.x = -0.45;
+        cap.castShadow = true;
+        g.add(cap);
+        blob(C.hair, [0, 1.5, -0.22], [0.47, 0.42, 0.3]);
+        [-1, 1].forEach(s => {
+            blob(C.hair, [0.1 * s, 1.735, 0.4], [0.115, 0.095, 0.1]);
+            blob(C.hair, [0.29 * s, 1.685, 0.355], [0.105, 0.09, 0.09]);
+            blob(C.hair, [0.47 * s, 1.52, 0.1], [0.07, 0.13, 0.09]);   // 鬓角
+            blob(C.hair, [0.3 * s, 1.42, -0.3], [0.16, 0.18, 0.16]);   // 后脑的发量
+        });
+        const ahoge = new THREE.Group();                                // 呆毛（以发根为轴摆动）
+        ahoge.position.set(0.03, 2.03, 0.02);
+        g.add(ahoge);
+        limb(C.hair, [0, 0, 0], [0.07, 0.105, 0.04], 0.022, ahoge);
+
+        /* 脸：大眼睛带双层高光、眉毛、开口笑、腮红 */
+        const eyes = [-1, 1].map(s => {
+            const e = new THREE.Group();                               // 眨眼时整组纵向压扁
+            e.position.set(0.17 * s, 1.5, 0.43);
+            g.add(e);
+            blob(C.eye, [0, 0, 0], [0.082, 0.1, 0.05], e);
+            blob(0, [0.028 * s, 0.036, 0.056], [0.026, 0.026, 0.02], e, spark);
+            blob(0, [-0.02 * s, -0.03, 0.048], [0.011, 0.011, 0.008], e, spark);
+            const brow = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 8, 16, Math.PI * 0.75), mat(C.hair));
+            brow.position.set(0.17 * s, 1.625, 0.44); brow.rotation.set(-0.3, 0.35 * s, Math.PI * 0.125);
+            g.add(brow);
+            return e;
+        });
+        const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(C.mouth, true));
+        mouth.scale.set(0.075, 0.055, 0.04); mouth.position.set(0, 1.375, 0.435);
+        g.add(mouth);
+        blob(C.tongue, [0, 1.352, 0.448], [0.04, 0.018, 0.03]);
+        [-1, 1].forEach(s => blob(C.blush, [0.285 * s, 1.42, 0.37], [0.062, 0.036, 0.007])); // 腮红贴面
+
+        /* 身体：开衫 + 领口里露出的衬衫 + 口袋扣子 + 裤子 + 豆豆鞋 */
+        blob(C.skin, [0, 1.05, 0], [0.12, 0.1, 0.12]);                       // 脖子
+        const torso = [0, 0.76, 0], torsoR = [0.34, 0.375, 0.25];             // 躯干椭球的中心与半径
+        blob(C.cardigan, torso, torsoR);
+        // 让一个薄片贴着躯干表面：法线取椭球在该点的梯度
+        const hug = m => m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1),
+            dir.set((m.position.x - torso[0]) / torsoR[0] ** 2, (m.position.y - torso[1]) / torsoR[1] ** 2,
+                (m.position.z - torso[2]) / torsoR[2] ** 2).normalize());
+        const shirt = blob(C.shirt, [0, 0.96, 0.185], [0.13, 0.125, 0.06]); // 领口里露出的衬衫：随胸前弧度略后仰
+        shirt.rotation.x = -0.25;
+        [0.94, 0.89].forEach(y => blob(C.pearl, [0, y, 0.248], [0.013, 0.013, 0.013])); // 衬衫扣
+        [-1, 1].forEach(s => {                                               // 衬衫翻领：尖角朝下、向两侧张开
+            const collar = new THREE.Mesh(new THREE.CircleGeometry(0.075, 3), mat(C.shirt, true));
+            collar.position.set(0.09 * s, 1.065, 0.19);
+            collar.rotation.set(-0.45, 0.5 * s, -Math.PI / 2 + 0.6 * s);
+            g.add(collar);
+        });
+        [0.92, 0.78, 0.64, 0.5].forEach((y, i) =>                             // 开衫扣子：排在门襟左侧
+            blob(C.button, [-0.15, y, [0.204, 0.23, 0.216, 0.148][i]], [0.022, 0.022, 0.022]));
+        [-1, 1].forEach(s => {                                               // 开衫口袋
+            const pocket = blob(C.pocket, [0.21 * s, 0.66, 0.182], [0.075, 0.048, 0.012]);
+            hug(pocket);
+        });
+        blob(C.wheat, [0, 0.4, 0], [0.22, 0.1, 0.17]);                     // 裤腰，大半藏在开衫下摆里
+        [-1, 1].forEach(s => {
+            limb(C.wheat, [0.115 * s, 0.4, 0], [0.115 * s, 0.12, 0.01], 0.1);    // 腿
+            blob(C.cuff, [0.125 * s, 0.13, 0.01], [0.106, 0.045, 0.106]);        // 裤脚翻边
+            blob(C.shoe, [0.125 * s, 0.085, 0.06], [0.116, 0.075, 0.2]);         // 豆豆鞋
+            blob(C.sole, [0.125 * s, 0.028, 0.06], [0.122, 0.028, 0.205]);       // 鞋底
+        });
+
+        /* 手臂：右叉腰（肘往外撑出三角空隙）、左比 V（前臂整组以肘为轴轻挥） */
+        limb(C.cardigan, [0.29, 1.03, 0.01], [0.5, 0.82, 0.02], 0.075);
+        limb(C.cardigan, [0.5, 0.82, 0.02], [0.33, 0.65, 0.08], 0.068);
+        blob(C.cuff, [0.37, 0.69, 0.065], [0.078, 0.05, 0.078]);
+        blob(C.skin, [0.3, 0.62, 0.1], [0.075, 0.085, 0.06]);
+        limb(C.cardigan, [-0.27, 1.04, 0.01], [-0.56, 1.02, 0.2], 0.075);
+        const wrist = new THREE.Group();
+        wrist.position.set(-0.56, 1.02, 0.2);
+        g.add(wrist);
+        limb(C.cardigan, [0, 0, 0], [0.02, 0.22, 0.13], 0.068, wrist);
+        blob(C.cuff, [0.016, 0.2, 0.12], [0.078, 0.05, 0.078], wrist);
+        blob(C.skin, [0.02, 0.3, 0.165], [0.09, 0.095, 0.075], wrist);           // 手掌
+        blob(C.skin, [0.03, 0.245, 0.22], [0.07, 0.045, 0.038], wrist);         // 握起的指节
+        limb(C.skin, [-0.04, 0.35, 0.17], [-0.085, 0.52, 0.19], 0.027, wrist);  // 食指
+        limb(C.skin, [0.07, 0.35, 0.17], [0.13, 0.505, 0.19], 0.027, wrist);    // 中指
+
+        let nextBlink = 2.2 + Math.random() * 2, blinkAt = -9;
+        fallbackTick = t => {
+            if (t >= nextBlink) { blinkAt = t; nextBlink = t + 2.2 + Math.random() * 3.2; }
+            const u = t - blinkAt;
+            const open = u < 0.2 ? Math.abs(u - 0.1) / 0.1 : 1;    // 0.2s 内闭上再睁开
+            eyes.forEach(e => { e.scale.y = 0.06 + 0.94 * open; });
+            wrist.rotation.z = -0.08 + Math.sin(t * 3) * 0.13;      // 比 V 的小手轻轻挥
+            ahoge.rotation.z = 0.18 + Math.sin(t * 2.2) * 0.14;     // 呆毛跟着晃
+        };
         return g;
     }
 
@@ -327,7 +446,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
             },
             undefined,
             () => {
-                // 抠图也加载失败，才退回奶油色几何豆子
+                // 抠图也加载失败，才退回几何体拼的 Q 版小豆
                 const bean = createFallbackBean();
                 normalizeModel(bean);
                 modelRoot.add(bean);
@@ -457,6 +576,8 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
             fallbackPlane.rotation.y =
                 Math.atan2(camera.position.x - tmpPos.x, camera.position.z - tmpPos.z) - modelRoot.rotation.y;
         }
+        // 兜底小豆的小动作：眨眼、挥手、呆毛
+        if (fallbackTick) fallbackTick(REDUCED ? 0 : t);
 
         if (!REDUCED) {
             // 待机：轻微摇晃 + 跟随鼠标的转身 + 呼吸浮沉
