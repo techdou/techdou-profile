@@ -1,10 +1,70 @@
+# 忽略规则。三条底线：
+#   ① 私密信息与密钥绝不入库
+#   ② 开发软件的配置目录不入库
+#   ③ 文档与开发状态不入库
+# 站点根目录就是本仓库的检出目录，被跟踪的文件都会随部署出现在公网；拿不准的东西一律不入库。
+
 # ── 操作系统杂项 ──
 .DS_Store
 Thumbs.db
 desktop.ini
+*.lnk
 .bash_history
 
-# ── 编辑器 / IDE 配置目录（开发软件配置不上传）──
+# ── ① 环境变量与本地覆盖文件 ──
+.env
+.env.*
+!.env.example
+*.env
+*.local
+
+# ── ① 密钥、证书包、凭据库 ──
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+*.htpasswd
+*_dsa
+*_dsa.*
+*_ecdsa
+*_ecdsa.*
+*_ed25519
+*_ed25519.*
+*_rsa
+*_rsa.*
+*_deploy_key*
+.ssh/
+.aws/
+.gcloud/
+.azure/
+.gnupg/
+.docker/
+.netrc
+
+# ── ① 带凭据的配置与服务账号文件 ──
+.npmrc
+.pypirc
+secrets.json
+secrets.yml
+secrets.yaml
+*credential*.json
+*service-account*.json
+*serviceAccount*.json
+
+# ── ① 个人文档（简历源稿等，含个人信息）──
+# 简历 PDF 只放在正式域名源站（见 README「部署」）；任何 PDF / Office 文档都不入库
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+
+# ── ② 编辑器 / IDE 配置目录 ──
 .vscode/
 .idea/
 .zed/
@@ -12,77 +72,72 @@ desktop.ini
 .fleet/
 .vs/
 .history/
-*.swp
-*.swo
-*~
 *.sublime-workspace
 *.sublime-project
 *.user
+*.swp
+*.swo
+*~
 
-# ── 本地笔记 / 知识库目录（个人资料，不入库）──
-.obsidian/
-.notes/
-
-# ── 依赖与构建产物 ──
-node_modules/
-__pycache__/
-*.pyc
-*.log
-.cache/
-
-# ── 密钥与本地环境变量（绝不入库）──
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-secrets.json
-secrets.yml
-secrets.yaml
-credentials.json
-.netrc
-.npmrc
-.pypirc
-*_rsa
-*_ed25519
-*_deploy_key*
-id_rsa
-
-# ── 本地开发产物（素材生成中间件、参考图、验证截图、测试输出）──
-/outputs/
-prompt-test.txt
-
-# ── 本地副本 / 临时备份 ──
-/pet - 副本/
-*- 副本/
-*.bak
-
-# ── Office 编辑锁文件（打开 docx 等时生成）──
-~$*
-
-# ── 个人文档源文件（docx 简历源稿，不入库、不同步公网）──
-/assets/*.docx
-
-# ── 简历 PDF：只放在正式域名源站的服务器上，不进仓库、不上 GitHub Pages ──
-/assets/*.pdf
-
-# ── AI 工具会话产物（不入库）──
+# ── ② AI 编码工具的会话产物与配置、本地笔记库 ──
 .claude/
 .cursor/
 .aider*
 .video_agent/
 .codex/
 .gemini/
+.copilot/
 .windsurf/
 .trae/
-.copilot/
+.qoder/
+.kiro/
+.cline/
+.roo/
+.continue/
+.augment/
+.taskmaster/
+.serena/
+.agents/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.cursorrules
+.obsidian/
+.notes/
 
-# ── 云平台 CLI 在工作目录写下的账号缓存（不入库、不同步公网）──
+# ── ② 云平台 / 部署工具在工作目录写下的本地状态 ──
 .cloudflare/
+.wrangler/
+.vercel/
+.netlify/
+.firebase/
 
-# ── 开发文档与计划（内部文档/开发状态不入库）──
+# ── 依赖与构建产物 ──
+node_modules/
+__pycache__/
+*.pyc
+/.venv/
+/venv/
+/dist/
+/build/
+.cache/
+.vite/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── ③ 文档与开发状态 ──
+# 仓库根目录的 md / txt 默认不入库，只放行明确面向访客的三件；要公开别的文档，在下面加 ! 例外
+/*.md
+/*.txt
+!/README.md
+!/robots.txt
+!/llms.txt
+# 内部文档目录与计划、草稿类文件
+/docs/
 /plans/
 /notes/
 TODO.md
@@ -91,8 +146,33 @@ NOTES.md
 *.draft.md
 *.wip.md
 
+# ── 本地开发产物（素材生成中间件、参考图、验证截图、测试输出）──
+/outputs/
+
+# ── 本地副本 / 临时备份 / 存档 ──
+/pet - 副本/
+*- 副本/
+*.bak
+*.orig
+*.rej
+*.tmp
+*.zip
+*.7z
+*.rar
+*.tar
+*.tgz
+# 改动前的回滚点
+/archive/
+
+# ── Office 编辑锁文件（打开 docx 等时生成）──
+~$*
+
 # ── 本地验证临时文件（渲染检查页、一次性校验脚本）──
 index-shot*.html
 index-orig-test*.html
-check_*.py
 *-check.html
+*-test.html
+*-verify*.html
+check_*.py
+check_*.js
+check_*.mjs
