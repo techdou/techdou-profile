@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { createEyeDirector } from './eyes.js';
 
 (function () {
-    const MODEL_URL = './assets/model/小豆.glb';
+    const MODEL_URL = './assets/model/小豆.glb?v=3'; // 带版本号：CDN 未回源时老访客会一直拿到旧模型
     const TARGET_H = 1.7; // 模型归一化身高（场景单位）
     const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -269,12 +270,27 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
 
+    /* 模型静止姿势的包围盒。蒙皮网格不能直接用 Box3.setFromObject：加载回调里骨骼的世界矩阵还没算过，
+       它会按"当前姿势"逐顶点求值，量出一个错误的高度。这里只取几何自身包围盒 × 世界矩阵 */
+    function restBounds(obj) {
+        obj.updateMatrixWorld(true);
+        const box = new THREE.Box3();
+        const part = new THREE.Box3();
+        obj.traverse(o => {
+            if (o.isMesh && o.geometry) {
+                if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+                box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+            }
+        });
+        return box;
+    }
+
     function normalizeModel(obj) {
-        const box = new THREE.Box3().setFromObject(obj);
+        let box = restBounds(obj);
         const size = box.getSize(new THREE.Vector3());
         const scale = TARGET_H / (size.y || 1);
         obj.scale.setScalar(scale);
-        box.setFromObject(obj);
+        box = restBounds(obj);
         const center = box.getCenter(new THREE.Vector3());
         obj.position.x -= center.x;
         obj.position.z -= center.z;
@@ -455,6 +471,10 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
         );
     }
 
+    /* --- 骨骼动画：模型自带一段 9.6s 无缝循环的待机动作（呼吸、环视、比 V 的手轻摆）--- */
+    let mixer = null;
+    let eyeDirector = null; // 眼神跟随相机 + 眨眼（见 eyes.js；模型没有眼睛部件时为 null）
+
     const draco = new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
     const loader = new GLTFLoader().setDRACOLoader(draco);
     loader.load(
@@ -475,6 +495,12 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
             });
             normalizeModel(m);
             modelRoot.add(m);
+            // 减少动态偏好下不播放骨骼动画，小豆保持静止
+            if (!REDUCED && gltf.animations.length) {
+                mixer = new THREE.AnimationMixer(m);
+                mixer.clipAction(gltf.animations[0]).play();
+            }
+            eyeDirector = createEyeDirector(m, camera, modelRoot, REDUCED);
             loadingEl.classList.add('off');
         },
         undefined,
@@ -550,7 +576,10 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
     let rafId = 0, running = false;
 
     function animate() {
-        const t = clock.getElapsedTime();
+        // dt 钳到 50ms：剧场离屏时 rAF 暂停，重新进场不该一次性跳掉一大段动作
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+        if (mixer) mixer.update(dt);
         currentP = REDUCED ? targetP : currentP + (targetP - currentP) * 0.06;
         mx += (tmx - mx) * 0.05;
         my += (tmy - my) * 0.05;
@@ -569,6 +598,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
         tmpTgt.x += mx * 0.06 * par;
         tmpTgt.y += my * 0.04 * par;
         camera.lookAt(tmpTgt);
+        if (eyeDirector) eyeDirector.update(t, dt); // 放在相机定位之后：眼神按本帧的相机方位取（首帧相机还没到位时会先"向下看"一帧）
 
         // 兜底贴片始终面向相机（抵消 modelRoot 自转）
         if (fallbackPlane) {
@@ -580,10 +610,12 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
         if (fallbackTick) fallbackTick(REDUCED ? 0 : t);
 
         if (!REDUCED) {
-            // 待机：轻微摇晃 + 跟随鼠标的转身 + 呼吸浮沉
-            modelRoot.rotation.y = Math.sin(t * 0.35) * 0.08 + mx * 0.22;
+            // 待机：有骨骼动画时，呼吸与重心交给动作片段，这里只留跟随鼠标的转身；
+            // 没有（静态模型）才退回整模型当刚体的摇晃 + 呼吸浮沉
+            const rigid = mixer ? 0 : 1;
+            modelRoot.rotation.y = Math.sin(t * 0.35) * 0.08 * rigid + mx * 0.22;
             modelRoot.rotation.x = -my * 0.04;
-            modelRoot.position.y = Math.sin(t * 1.1) * 0.02;
+            modelRoot.position.y = Math.sin(t * 1.1) * 0.02 * rigid;
             // 云漂移
             for (const c of clouds) {
                 c.position.x += c.userData.speed * 0.016;
