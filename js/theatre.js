@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { createDanmaku } from './danmaku.js';
 import { createEyeDirector } from './eyes.js';
 
 (function () {
@@ -189,6 +190,9 @@ import { createEyeDirector } from './eyes.js';
         depthWrite: false, sizeAttenuation: true, color: 0xd8b88f
     }));
     scene.add(particles);
+
+    /* --- 小豆身后的弹幕：衬线短句立在小豆背后的天空带，随镜头轨道产生分层视差 --- */
+    const danmaku = createDanmaku(scene, camera);
 
     /* --- 飞舞的花瓣：程序化几何花瓣（无贴图），InstancedMesh 飘落 + 摇摆 + 立体翻转 --- */
     function makePetalGeometry() {
@@ -633,6 +637,7 @@ import { createEyeDirector } from './eyes.js';
         }
 
         updateFlowers(REDUCED ? 0 : t); // reduced-motion 下静置一帧，仍有花朵点缀
+        danmaku.update(REDUCED ? 0 : dt, REDUCED ? 0 : t, currentP);
         updateUI(currentP);
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(animate);
